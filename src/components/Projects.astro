@@ -1,28 +1,145 @@
 ---
-import { projects, tr, type Lang } from '../data/portfolio';
+import { projects as fallbackProjects, tr, type Lang } from '../data/portfolio';
 import { ui } from '../data/ui';
 import SectionHeading from './SectionHeading.astro';
 import Button from './Button.astro';
-interface Props { lang: Lang }
+
+interface Props {
+  lang: Lang;
+}
+
+interface GitHubRepo {
+  name: string;
+  description: string | null;
+  html_url: string;
+  homepage: string | null;
+  language: string | null;
+  topics: string[];
+  fork: boolean;
+  archived: boolean;
+  stargazers_count: number;
+}
+
+interface ProjectCardItem {
+  name: string;
+  category: string;
+  description: string;
+  tech: string[];
+  repo: string | null;
+  demo: string | null;
+  preview: string[];
+  placeholder?: boolean;
+}
+
 const { lang } = Astro.props;
 const t = ui[lang];
+
+const GITHUB_USER = 'angelc-hub';
+
+// Genera 3 líneas de vista previa coherentes con el estilo de tus tarjetas
+function buildPreview(repo: GitHubRepo): string[] {
+  const langLabel = repo.language ?? 'repository';
+  const homepageLine = repo.homepage ? repo.homepage : `${repo.name}/README.md`;
+
+  return [
+    `$ gh repo view ${GITHUB_USER}/${repo.name}`,
+    `lang: ${langLabel} | stars: ${repo.stargazers_count}`,
+    `url: ${homepageLine}`,
+  ];
+}
+
+let items: ProjectCardItem[] = [];
+
+try {
+  const headers: HeadersInit = {
+    Accept: 'application/vnd.github+json',
+  };
+
+  if (import.meta.env.GITHUB_TOKEN) {
+    headers.Authorization = `Bearer ${import.meta.env.GITHUB_TOKEN}`;
+  }
+
+  const res = await fetch(
+    `https://api.github.com/users/${GITHUB_USER}/repos?sort=updated&per_page=100`,
+    { headers }
+  );
+
+  if (res.ok) {
+    const data: GitHubRepo[] = await res.json();
+
+    items = data
+      .filter((repo) => !repo.fork && !repo.archived)
+      .slice(0, 6)
+      .map((repo) => {
+        const techList =
+          repo.topics && repo.topics.length > 0
+            ? repo.topics
+            : repo.language
+              ? [repo.language]
+              : ['GitHub'];
+
+        return {
+          name: repo.name,
+          category: repo.language ? `${repo.language}` : 'GitHub',
+          description:
+            repo.description ||
+            (lang === 'es'
+              ? 'Repositorio público en GitHub.'
+              : 'Public GitHub repository.'),
+          tech: techList,
+          repo: repo.html_url,
+          demo: repo.homepage && repo.homepage.trim() !== '' ? repo.homepage : null,
+          preview: buildPreview(repo),
+          placeholder: false,
+        };
+      });
+  }
+} catch (error) {
+  console.error('Error al cargar repositorios de GitHub:', error);
+}
+
+// Respaldo con tus proyectos locales si la API falla o no devuelve repos
+if (items.length === 0) {
+  items = fallbackProjects.map((p) => ({
+    name: tr(p.name, lang),
+    category: tr(p.category, lang),
+    description: tr(p.description, lang),
+    tech: p.tech,
+    repo: p.repo ?? null,
+    demo: p.demo ?? null,
+    preview: p.preview,
+    placeholder: p.placeholder,
+  }));
+}
 ---
+
 <section class="section reveal" aria-labelledby="proyectos">
   <div class="container">
     <SectionHeading id="proyectos" title={t.projectsTitle} lead={t.projectsLead} />
     <div class="projects">
-      {projects.map((p) => (
+      {items.map((p) => (
         <article class="card project">
-          <pre class="preview" aria-hidden="true"><code>{p.preview.join('\n')}</code></pre>
           <div class="project-body">
-            <p class="muted small">{tr(p.category, lang)}{p.placeholder && <em class="tag">{t.demoTag}</em>}</p>
-            <h3>{tr(p.name, lang)}</h3>
-            <p>{tr(p.description, lang)}</p>
-            <ul class="chips">{p.tech.map((x) => <li>{x}</li>)}</ul>
+            <p class="muted small">
+              {p.category}
+              {p.placeholder && <em class="tag">{t.demoTag}</em>}
+            </p>
+            <h3>{p.name}</h3>
+            <p>{p.description}</p>
+            <ul class="chips">
+              {p.tech.map((x) => <li>{x}</li>)}
+            </ul>
             <div class="actions sm">
-              {p.repo ? <Button href={p.repo} icon="github" external>{t.code}</Button>
-                : <span class="btn btn-ghost disabled" aria-disabled="true"><span>{t.repoPending}</span></span>}
-              {p.demo && <Button href={p.demo} icon="external" external>{t.demo}</Button>}
+              {p.repo ? (
+                <Button href={p.repo} icon="github" external>{t.code}</Button>
+              ) : (
+                <span class="btn btn-ghost disabled" aria-disabled="true">
+                  <span>{t.repoPending}</span>
+                </span>
+              )}
+              {p.demo && (
+                <Button href={p.demo} icon="external" external>{t.demo}</Button>
+              )}
             </div>
           </div>
         </article>

@@ -17,11 +17,11 @@ const t = ui[lang];
         <li><Icon name="phone" /><a href={`tel:${profile.phone.replace(/\s/g, '')}`}>{profile.phone}</a></li>
         <li><Icon name="pin" /><span>{tr(profile.location, lang)}</span></li>
         <li><Icon name="github" /><a href={profile.github} target="_blank" rel="noopener noreferrer">{profile.githubUser}</a></li>
-        <li><Icon name="linkedin" />
-          {profile.linkedin
-            ? <a href={profile.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn</a>
-            : <span class="muted">{t.linkedinMissing}</span>}
-        </li>
+        <!-- <li><Icon name="linkedin" /> -->
+        <!--   {profile.linkedin -->
+        <!--     ? <a href={profile.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn</a> -->
+        <!--     : <span class="muted">{t.linkedinMissing}</span>} -->
+        <!-- </li> -->
       </ul>
       <div class="actions col">
         <Button href={`mailto:${profile.email}`} icon="mail" variant="primary">{t.sendEmail}</Button>
