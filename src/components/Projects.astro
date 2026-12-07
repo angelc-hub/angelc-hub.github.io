@@ -22,7 +22,6 @@ interface GitHubRepo {
 
 interface ProjectCardItem {
   name: string;
-  category: string;
   description: string;
   tech: string[];
   repo: string | null;
@@ -35,6 +34,35 @@ const { lang } = Astro.props;
 const t = ui[lang];
 
 const GITHUB_USER = 'angelc-hub';
+const MAX_WORDS = 15;
+
+function limitWords(text: string, maxWords: number): string {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length <= maxWords) return words.join(' ');
+  return `${words.slice(0, maxWords).join(' ')}…`;
+}
+
+function uniqueTech(topics: string[] | undefined, language: string | null): string[] {
+  const raw =
+    topics && topics.length > 0
+      ? topics
+      : language
+        ? [language]
+        : ['GitHub'];
+
+  const seen = new Set<string>();
+  const result: string[] = [];
+
+  for (const tag of raw) {
+    const clean = tag.trim();
+    const key = clean.toLowerCase();
+    if (!clean || seen.has(key)) continue;
+    seen.add(key);
+    result.push(clean);
+  }
+
+  return result.slice(0, 5);
+}
 
 // Genera 3 líneas de vista previa coherentes con el estilo de tus tarjetas
 function buildPreview(repo: GitHubRepo): string[] {
@@ -71,22 +99,16 @@ try {
       .filter((repo) => !repo.fork && !repo.archived)
       .slice(0, 6)
       .map((repo) => {
-        const techList =
-          repo.topics && repo.topics.length > 0
-            ? repo.topics
-            : repo.language
-              ? [repo.language]
-              : ['GitHub'];
+        const rawDescription =
+          repo.description ||
+          (lang === 'es'
+            ? 'Repositorio público en GitHub.'
+            : 'Public GitHub repository.');
 
         return {
           name: repo.name,
-          category: repo.language ? `${repo.language}` : 'GitHub',
-          description:
-            repo.description ||
-            (lang === 'es'
-              ? 'Repositorio público en GitHub.'
-              : 'Public GitHub repository.'),
-          tech: techList,
+          description: limitWords(rawDescription, MAX_WORDS),
+          tech: uniqueTech(repo.topics, repo.language),
           repo: repo.html_url,
           demo: repo.homepage && repo.homepage.trim() !== '' ? repo.homepage : null,
           preview: buildPreview(repo),
@@ -102,9 +124,8 @@ try {
 if (items.length === 0) {
   items = fallbackProjects.map((p) => ({
     name: tr(p.name, lang),
-    category: tr(p.category, lang),
-    description: tr(p.description, lang),
-    tech: p.tech,
+    description: limitWords(tr(p.description, lang), MAX_WORDS),
+    tech: uniqueTech(p.tech, null),
     repo: p.repo ?? null,
     demo: p.demo ?? null,
     preview: p.preview,
@@ -120,10 +141,11 @@ if (items.length === 0) {
       {items.map((p) => (
         <article class="card project">
           <div class="project-body">
-            <p class="muted small">
-              {p.category}
-              {p.placeholder && <em class="tag">{t.demoTag}</em>}
-            </p>
+            {p.placeholder && (
+              <p class="muted small">
+                <em class="tag">{t.demoTag}</em>
+              </p>
+            )}
             <h3>{p.name}</h3>
             <p>{p.description}</p>
             <ul class="chips">
@@ -131,7 +153,7 @@ if (items.length === 0) {
             </ul>
             <div class="actions sm">
               {p.repo ? (
-                <Button href={p.repo} icon="github" external>{t.code}</Button>
+                <Button href={p.repo} icon="github" external>repositorio</Button>
               ) : (
                 <span class="btn btn-ghost disabled" aria-disabled="true">
                   <span>{t.repoPending}</span>

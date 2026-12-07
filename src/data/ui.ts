@@ -75,13 +75,13 @@ export const ui = {
     aboutTitle: "About me",
     techTitle: "Tech stack",
     techLead:
-      "Self-assessment of my current level. Things I am still learning are marked.",
+      "Technologies, databases, development tools, and the fundamentals of data and AI used to build and maintain applications.",
     learning: "Learning",
     levelWord: "Level",
     levels: { 1: "Exploring", 2: "Basic", 3: "Intermediate", 4: "Solid" },
     projectsTitle: "Projects",
     projectsLead:
-      "Demo projects that illustrate the kind of work I am looking for. They will be replaced by my real repositories in src/data/portfolio.ts.",
+      "Backend systems, APIs, and development tools built on various stacks.",
     demoTag: "Demo project",
     code: "Code",
     demo: "Demo",
